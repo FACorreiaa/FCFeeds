@@ -1,0 +1,25 @@
+# Keep this thin: the defaults (errcheck, govet, ineffassign, staticcheck, unused)
+# plus the rules that keep GOMAXPROCS in the runtime's hands.
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - forbidigo
+  settings:
+    depguard:
+      rules:
+        runtime-owns-gomaxprocs:
+          list-mode: lax
+          deny:
+            - pkg: go.uber.org/automaxprocs
+              desc: the runtime reads the container CPU limit itself since Go 1.25; this turns its updates off
+    forbidigo:
+      forbid:
+        # forbidigo sees the function, not its arguments, so the one call that
+        # only reads the value, GOMAXPROCS(0), carries a nolint.
+        - pattern: ^runtime\.GOMAXPROCS$
+          msg: setting GOMAXPROCS turns off the runtime's container-aware updates
+  exclusions:
+    presets:
+      - std-error-handling
