@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -75,7 +76,11 @@ func run(log *slog.Logger) error {
 	}
 	errCh := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", cfg.Addr, "db", cfg.DBPath, "workers", cfg.Workers, "min_poll", cfg.MinPoll.String())
+		// gomaxprocs is what the runtime took from the container's CPU limit. The
+		// two variables are logged because either can override it.
+		procs := runtime.GOMAXPROCS(0) //nolint:forbidigo // 0 reads the value, it sets nothing
+		log.Info("listening", "addr", cfg.Addr, "db", cfg.DBPath, "workers", cfg.Workers, "min_poll", cfg.MinPoll.String(),
+			"gomaxprocs", procs, "gomaxprocs_env", os.Getenv("GOMAXPROCS"), "godebug_env", os.Getenv("GODEBUG"))
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
